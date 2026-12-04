@@ -1696,7 +1696,6 @@
         {
           id: 'ally_0',
           posLabel: '前衛',
-          name: 'レオン',
           jobId: 'warrior',
           level: 1,
           exp: 0,
@@ -1720,7 +1719,6 @@
         {
           id: 'ally_1',
           posLabel: '中衛',
-          name: 'カレン',
           jobId: 'hunter',
           level: 1,
           exp: 0,
@@ -1744,7 +1742,6 @@
         {
           id: 'ally_2',
           posLabel: '後衛',
-          name: 'セリア',
           jobId: 'cleric',
           level: 1,
           exp: 0,
@@ -1768,6 +1765,10 @@
       ],
       inventory: []
     };
+    // キャラ名は使わない：表示名は今のジョブ名（パーティ内でジョブ被りはできないので区別できる）
+    gameState.party.forEach(m => {
+      Object.defineProperty(m, 'name', { get() { return JOBS[this.jobId].name; }, enumerable: true, configurable: true });
+    });
 
     let currentMainTab = 'party';
     let selectedMapId = 'map_1';
@@ -1833,7 +1834,7 @@
             jl.lv += 1;
           }
           if (jl.lv >= JOB_LV_MAX) jl.exp = 0;
-          if (jl.lv > before) leveledUp.push(`${m.name}【${JOBS[m.jobId].name} ジョブLv.${jl.lv}${jl.lv >= JOB_LV_MAX ? ' MAX' : ''}】`);
+          if (jl.lv > before) leveledUp.push(`【${JOBS[m.jobId].name} ジョブLv.${jl.lv}${jl.lv >= JOB_LV_MAX ? ' MAX' : ''}】`);
         }
       });
       return leveledUp;
@@ -1927,7 +1928,7 @@
                   <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 border border-slate-600">${m.posLabel}</span>
                   <button onclick="openJobModal(${idx})" class="retro-btn px-2 py-0.5 text-[11px] text-amber-200">🔄 転職${(canUnlockAdv || canUnlockMaster || canUnlockMythic) ? '✨' : ''}</button>
                 </div>
-                <div class="font-bold text-base text-white mt-0.5 truncate">${m.name} <span class="text-xs ${jobNameColor}">Lv.${m.level}【${job.name}】</span></div>
+                <div class="font-bold text-base mt-0.5 truncate"><span class="${jobNameColor}">${job.name}</span> <span class="text-xs text-white">Lv.${m.level}</span></div>
                 <div class="w-full h-1.5 bg-slate-800 rounded overflow-hidden mt-1">
                   <div class="h-full bg-amber-400" style="width:${expPct}%"></div>
                 </div>
@@ -2162,6 +2163,7 @@
         return;
       }
 
+      const oldJobName = JOBS[member.jobId].name;
       member.jobId = newJobId;
       getJobLv(member, newJobId);
       // 転職時にAI作戦も新ジョブの固有スキルへ自動更新
@@ -2172,7 +2174,7 @@
           { cond: 'always', skillId: targetJob.fixedSkills[1].id }
         ];
       closeJobModal();
-      showToast(`${member.name}が【${targetJob.name}】へジョブチェンジしました！`);
+      showToast(`【${oldJobName}】から【${targetJob.name}】へジョブチェンジしました！`);
       renderAll();
     }
 
@@ -2572,7 +2574,7 @@
         return `
           <div class="retro-subpanel p-2.5 flex flex-col justify-between space-y-2 border ${rObj.borderClass}">
             <div>
-              <div class="text-[10px] text-sky-300 font-bold">${m.name}（${JOBS[m.jobId].name}）装備中</div>
+              <div class="text-[10px] text-sky-300 font-bold">${m.posLabel}・${JOBS[m.jobId].name} 装備中</div>
               <div class="text-xs font-bold ${rObj.colorClass}">${eq.icon} ${eq.name}${plus ? ` +${plus}` : ''}</div>
               <div class="flex flex-wrap gap-1 mt-1">
                 ${(eq.affixes || []).map(a => `<span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-900 text-amber-200">${a.label}+${a.val}${a.unit}</span>`).join('')}
@@ -2892,7 +2894,7 @@
             <div class="w-12 h-12 sm:w-14 sm:h-14 rounded border border-amber-400 overflow-hidden bg-slate-950">
               ${renderJobPortrait(a.jobId)}
             </div>
-            <div class="font-bold text-xs text-white mt-1 truncate w-full">${a.name} <span class="text-[10px] text-amber-300">[${job.name}]</span></div>
+            <div class="font-bold text-xs text-amber-300 mt-1 truncate w-full">${job.name}</div>
             <div class="w-full space-y-1 mt-1">
               <div>
                 <div class="flex justify-between text-[9px] text-emerald-300"><span>HP</span><span id="hptext-${a.uid}">${Math.max(0, shown.hp)}/${a.maxHp}</span></div>
@@ -3779,7 +3781,7 @@
         <div class="retro-subpanel p-2 border border-slate-700">
           <div class="flex items-center gap-2">
             <div class="w-8 h-8 rounded border border-amber-400 overflow-hidden bg-slate-950 shrink-0">${renderJobPortrait(m.jobId)}</div>
-            <div class="text-xs font-bold text-white">${m.name} <span class="text-[10px] text-amber-300">Lv.${m.level}【${JOBS[m.jobId].name}】</span></div>
+            <div class="text-xs font-bold text-amber-300">${JOBS[m.jobId].name} <span class="text-[10px] text-white">Lv.${m.level}</span></div>
           </div>
           ${renderBattleEquipLines(m)}
         </div>
