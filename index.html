@@ -158,6 +158,19 @@
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
   </style>
+<script>
+// 公開ページ（GitHub Pages）で古いキャッシュが表示されたら、最新版に切り替える
+(async () => {
+  try {
+    if (!/github\.io$/.test(location.hostname)) return;
+    const r = await fetch(location.pathname + "?_=" + Date.now(), { cache: "no-store" });
+    const lm = Date.parse(r.headers.get("last-modified") || "");
+    const mine = Date.parse(document.lastModified);
+    const v = new URLSearchParams(location.search).get("v");
+    if (lm && mine && lm > mine + 1000 && v !== String(lm)) location.replace(location.pathname + "?v=" + lm);
+  } catch (e) {}
+})();
+</script>
 </head>
 <body class="p-2 sm:p-4 select-none">
 
