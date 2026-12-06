@@ -1618,7 +1618,7 @@
     function rollRarity(tier, bonusLuck = 0) {
       const roll = Math.random() * 100 + bonusLuck;
       const r = roll + tier * 1.5;
-      if (roll + tier * 0.75 >= 98) return RARITIES[3]; // legendary（2 + 0.75×Tier %）
+      if (roll + tier * 0.4 >= 99) return RARITIES[3]; // legendary（1 + 0.4×Tier %）
       if (r >= 80) return RARITIES[2]; // epic
       if (r >= 48) return RARITIES[1]; // rare
       return RARITIES[0]; // common
