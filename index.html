@@ -153,6 +153,12 @@
       78% { opacity: 1; transform: scaleX(1); }
       100% { opacity: 0; transform: scaleX(0.9) translateY(-10px); }
     }
+    /* 日本語の改行：文節で折り返し、最後の行が1〜2文字だけにならないようにする */
+    body { word-break: auto-phrase; text-wrap: pretty; }
+    button { text-wrap: balance; }
+    #main-nav-tabs button { white-space: nowrap; }
+    /* スマホ幅の戦闘カードはレア度を★と色だけで表示（札が枠からはみ出さないように） */
+    @media (max-width: 639px) { .battle-ally-card .rarity-name { display: none; } }
     /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
@@ -203,7 +209,7 @@
     </header>
 
     <!-- メインナビゲーションタブ -->
-    <nav id="main-nav-tabs" class="grid grid-cols-4 gap-2">
+    <nav id="main-nav-tabs" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
       <button onclick="switchMainTab('party')" id="tab-btn-party" class="retro-btn retro-btn-primary py-2 px-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5">
         <span>👥</span><span>パーティ・作戦</span>
       </button>
@@ -2239,6 +2245,24 @@
       renderDungeonList();
     }
 
+    // 地図の端にあるステージ名が枠で切れないよう、内側へずらす
+    function clampMapLabels() {
+      const area = document.getElementById('worldmap-canvas-area');
+      if (!area) return;
+      const ar = area.getBoundingClientRect();
+      if (ar.width === 0) return;
+      area.querySelectorAll('.map-pin-label').forEach(l => {
+        l.style.transform = '';
+        const r = l.getBoundingClientRect();
+        const pad = 4;
+        let dx = 0;
+        if (r.left < ar.left + pad) dx = (ar.left + pad) - r.left;
+        else if (r.right > ar.right - pad) dx = (ar.right - pad) - r.right;
+        if (dx) l.style.transform = `translateX(${Math.round(dx)}px)`;
+      });
+    }
+    window.addEventListener('resize', () => clampMapLabels());
+
     function renderDungeonList() {
       const currentMap = WORLD_MAPS.find(m => m.id === selectedMapId) || WORLD_MAPS[0];
       const mapDungeons = DUNGEONS.filter(d => d.mapId === selectedMapId);
@@ -2351,7 +2375,7 @@
 
         return `
           <button onclick="selectDungeonNode('${d.id}')" style="left:${d.pinX}%; top:${d.pinY}%;"
-            class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group cursor-pointer z-10">
+            class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group cursor-pointer ${isSel ? 'z-20' : 'z-10'}">
             <!-- 拠点マーカー -->
             <div class="relative flex items-center justify-center">
               ${isSel ? '<span class="absolute w-11 h-11 rounded-full border-2 border-amber-300 animate-ping opacity-75"></span>' : ''}
@@ -2365,10 +2389,10 @@
               </div>
             </div>
             <!-- 地図上の地名プレート -->
-            <div class="mt-1 px-1.5 py-0.5 rounded text-[10px] font-bold whitespace-nowrap shadow-md border
+            <div class="map-pin-label mt-1 px-1.5 py-0.5 rounded text-[10px] font-bold whitespace-nowrap shadow-md border
               ${isSel ? 'bg-amber-950/95 border-amber-400 text-amber-200' : 'bg-slate-950/90 border-slate-700 text-gray-200'}">
-              <span>${d.name.replace(/^\d+\.\s*/, '')}</span>
-              <span class="text-[9px] text-sky-300 ml-0.5">Lv.${scaled.recLv}</span>
+              <span class="${isSel ? '' : 'hidden sm:inline'}">${d.name.replace(/^\d+\.\s*/, '')}</span>
+              <span class="text-[9px] text-sky-300 ${isSel ? 'ml-0.5' : 'sm:ml-0.5'}">Lv.${scaled.recLv}</span>
             </div>
           </button>
         `;
@@ -2401,6 +2425,7 @@
         </div>
         ${pinsHtml}
       `;
+      clampMapLabels();
 
       // 下部ステージボタン
       document.getElementById('worldmap-stage-buttons').innerHTML = mapDungeons.map(d => {
@@ -2903,7 +2928,7 @@
         const mpPct = Math.max(0, Math.round((shown.mp / a.maxMp) * 100));
         const job = JOBS[a.jobId];
         return `
-          <div id="unit-card-${a.uid}" class="relative retro-subpanel p-2.5 flex flex-col items-center text-center border ${isDead ? 'border-rose-900 opacity-45 grayscale' : 'border-slate-600'}">
+          <div id="unit-card-${a.uid}" class="battle-ally-card relative retro-subpanel p-1.5 sm:p-2.5 flex flex-col items-center text-center border ${isDead ? 'border-rose-900 opacity-45 grayscale' : 'border-slate-600'}">
             <div class="w-12 h-12 sm:w-14 sm:h-14 rounded border border-amber-400 overflow-hidden bg-slate-950">
               ${renderJobPortrait(a.jobId)}
             </div>
@@ -2947,8 +2972,8 @@
         return `
           <div class="text-left leading-tight border-l-2 ${rObj.borderClass} pl-1.5" title="${rObj.name} ／ ${ops}">
             <div class="flex flex-wrap items-center gap-1">
-              <span class="shrink-0 text-[8px] font-bold px-1 rounded border ${rObj.borderClass} ${rObj.colorClass} bg-slate-900">${stars} ${rObj.name}</span>
-              <span class="text-[10px] font-bold ${rObj.colorClass} break-all">${eq.icon} ${eq.name}${eq.plus ? ` +${eq.plus}` : ''}</span>
+              <span class="shrink-0 text-[8px] font-bold px-1 rounded border ${rObj.borderClass} ${rObj.colorClass} bg-slate-900">${stars}<span class="rarity-name"> ${rObj.name}</span></span>
+              <span class="text-[10px] font-bold ${rObj.colorClass} [overflow-wrap:anywhere]">${eq.icon} ${eq.name}${eq.plus ? ` +${eq.plus}` : ''}</span>
             </div>
             <div class="text-[10px] font-bold text-emerald-300">${stat}</div>
             ${ops ? `<div class="flex flex-wrap gap-0.5">${(eq.affixes || []).map(x => `<span class="text-[9px] px-1 rounded bg-slate-800 text-amber-200">${x.label}+${x.val}${x.unit}</span>`).join('')}</div>` : ''}
