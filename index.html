@@ -3790,6 +3790,8 @@
 
       renderLootDraftModal();
       document.getElementById('modal-loot-draft').classList.remove('hidden');
+      // 毎回いちばん上から表示（前回のスクロール位置を残さない）
+      document.querySelectorAll('#modal-loot-draft .overflow-y-auto').forEach(el => { el.scrollTop = 0; });
     }
 
     function renderLootDraftModal() {
