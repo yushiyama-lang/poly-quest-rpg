@@ -366,7 +366,7 @@
 
   <!-- モーダル2：戦闘勝利報酬ドラフト（武器3択 ＋ 防具3択） -->
   <div id="modal-loot-draft" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-2 sm:p-4">
-    <div class="retro-panel w-full max-w-4xl max-h-[92vh] flex flex-col border-2 border-amber-400">
+    <div class="retro-panel w-full max-w-4xl lg:max-w-6xl max-h-[92vh] flex flex-col border-2 border-amber-400">
       <div class="p-3 border-b border-slate-700 flex flex-wrap items-center justify-between gap-2 bg-amber-950/30">
         <div>
           <h3 class="retro-font text-base sm:text-lg font-bold text-amber-300">🎁 戦利品ドラフト（選出3人の適正装備のみ出現！）</h3>
@@ -378,21 +378,23 @@
         </label>
       </div>
 
-      <div class="p-3 overflow-y-auto space-y-4">
-        <!-- 比較用：現在のパーティ装備 -->
-        <div class="space-y-1.5">
+      <div class="p-3 overflow-y-auto flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
+        <!-- 比較用：現在のパーティ装備（大きい画面では右側に固定表示） -->
+        <div class="space-y-1.5 order-2 lg:sticky lg:top-0">
           <div class="text-xs font-bold text-amber-300">🎒 現在のパーティ装備（比較用）</div>
-          <div id="draft-party-equip" class="grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
+          <div id="draft-party-equip" class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-1 gap-2.5"></div>
         </div>
-        <!-- 武器3択 -->
-        <div class="space-y-1.5">
-          <div class="text-xs font-bold text-rose-300">⚔️ 武器の戦利品（3種類から1つ選択）</div>
-          <div id="draft-weapons-grid" class="grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
-        </div>
-        <!-- 防具3択 -->
-        <div class="space-y-1.5">
-          <div class="text-xs font-bold text-sky-300">🛡️ 防具の戦利品（3種類から1つ選択）</div>
-          <div id="draft-armors-grid" class="grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
+        <div class="space-y-4 order-1">
+          <!-- 武器3択 -->
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold text-rose-300">⚔️ 武器の戦利品（3種類から1つ選択）</div>
+            <div id="draft-weapons-grid" class="grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
+          </div>
+          <!-- 防具3択 -->
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold text-sky-300">🛡️ 防具の戦利品（3種類から1つ選択）</div>
+            <div id="draft-armors-grid" class="grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
+          </div>
         </div>
       </div>
 
@@ -3795,6 +3797,25 @@
         const isSelected = (slot === 'weapon' ? draftState.selectedW === idx : draftState.selectedA === idx);
         const rObj = RARITIES.find(r => r.id === eq.rarity) || RARITIES[0];
         const statText = eq.slot === 'weapon' ? `ATK +${eq.atk} / MATK +${eq.matk}` : `DEF +${eq.def} / HP +${eq.hp}`;
+        // 比較：この装備を使えるメンバーの今の装備と、主な能力値の差
+        const target = gameState.party.find(m => isEquipmentCompatible(eq, m.jobId));
+        const cur = target ? (eq.slot === 'weapon' ? target.weapon : target.armor) : null;
+        const keys = eq.slot === 'weapon' ? [['atk', 'ATK'], ['matk', 'MATK']] : [['def', 'DEF'], ['hp', 'HP']];
+        const diffHtml = keys.map(([k, label]) => {
+          const d = (eq[k] || 0) - ((cur && cur[k]) || 0);
+          const cls = d > 0 ? 'text-emerald-300' : (d < 0 ? 'text-rose-300' : 'text-gray-400');
+          return `<span class="${cls}">${label} ${d > 0 ? '▲+' : (d < 0 ? '▼' : '±')}${d}</span>`;
+        }).join(' ');
+        const curRObj = cur ? (RARITIES.find(r => r.id === cur.rarity) || RARITIES[0]) : null;
+        const compareHtml = target ? `
+            <div class="mt-2 pt-1.5 border-t border-slate-700 text-[10px] leading-snug">
+              <div class="text-gray-400">いまの装備（${JOBS[target.jobId].name}）</div>
+              ${cur ? `
+                <div class="font-bold ${curRObj.colorClass}">${cur.icon} ${cur.name}${cur.plus ? ` +${cur.plus}` : ''}</div>
+                <div class="text-gray-300">${eq.slot === 'weapon' ? `ATK +${cur.atk} / MATK +${cur.matk}` : `DEF +${cur.def} / HP +${cur.hp}`}${(cur.affixes || []).length ? ` ／ ${(cur.affixes || []).map(a => `${a.label}+${a.val}${a.unit}`).join('・')}` : ''}</div>
+              ` : '<div class="text-gray-500">なし</div>'}
+              <div class="font-bold mt-0.5">くらべると：${diffHtml}</div>
+            </div>` : '';
 
         return `
           <div onclick="selectDraftCard('${slot}', ${idx})"
@@ -3808,6 +3829,7 @@
             <div class="flex flex-wrap gap-1 mt-1.5">
               ${(eq.affixes || []).map(a => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-amber-200 border border-slate-700">${a.label}+${a.val}${a.unit}</span>`).join('')}
             </div>
+            ${compareHtml}
             <div class="mt-2 text-right text-[10px] font-bold ${isSelected ? 'text-amber-300' : 'text-gray-400'}">
               ${isSelected ? '✔ 選択中（再クリックで解除）' : 'クリックして選択'}
             </div>
